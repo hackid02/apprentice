@@ -146,3 +146,40 @@ func TestPagesRender(t *testing.T) {
 	}
 	uassert.True(t, strings.Contains(Render("lesson/1"), `<gno-form exec="Enroll">`))
 }
+
+func TestFeedAndJSON(cur realm, t *testing.T) {
+	hana := testutils.TestAddress("hana")
+	testing.SetRealm(testing.NewUserRealm(hana))
+	Enroll(cross(cur), "hana")
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/" + hana.String() + "/measure/v0"))
+	Pour(cross(cur), func(total, guests int) int { return total / guests })
+	feed := FeedJSON()
+	uassert.True(t, strings.HasPrefix(feed, `[{"height":`), feed)
+	uassert.True(t, strings.Contains(feed, `"lesson":3,"passed":false`), feed)
+	uassert.True(t, strings.Contains(LearnerJSON(hana.String()), `"nick":"hana"`))
+	uassert.True(t, strings.Contains(LearnerJSON(testutils.TestAddress("nobody").String()), `"enrolled":false`))
+	uassert.Equal(t, `{"error":"not an address"}`, LearnerJSON("nope"))
+	uassert.True(t, strings.HasPrefix(StatsJSON(), `{"learners":`))
+	uassert.True(t, strings.HasPrefix(ClassJSON(), `[{"n":`))
+}
+
+func TestOnlyAdminSetsWebApp(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(testutils.TestAddress("mallory")))
+	uassert.AbortsWithMessage(t, cur, "only the admin can set the web app link", func() {
+		SetWebApp(cross(cur), "https://evil.example")
+	})
+}
+
+func TestJSONEscapes(t *testing.T) {
+	uassert.Equal(t, `"a\"b\\c\n\u0001"`, jsonStr("a\"b\\c\n\x01"))
+}
+
+func TestArtRenders(t *testing.T) {
+	for n := 1; n <= lessonCount; n++ {
+		uassert.True(t, strings.HasPrefix(lessonArt(n), "![" ))
+	}
+	for _, r := range []string{"", "Apprentice", "Journeyman", "Master"} {
+		uassert.True(t, strings.Contains(medal(r, 2), "data:image/svg+xml;base64,"))
+	}
+	uassert.Equal(t, "M108 15 A78 78 0 0 1 177 84", arc(100, 92, 78, 0))
+}

@@ -31,12 +31,54 @@ type Learner struct {
 	Attempts int               // homework hand-ins, passed or not
 }
 
+// Event is one graded hand-in, kept for the live feed.
+type Event struct {
+	Height  int64
+	Learner string
+	Lesson  int
+	Passed  bool
+	Realm   string // the realm that handed it in, if any
+}
+
+const feedSize = 50
+
 var (
 	learners  avl.Tree // address string -> *Learner
 	order     []string // addresses in enrolment order
 	graduates []string // addresses in the order they passed every lesson
 	graded    int      // homework hand-ins graded, all lessons
+	feed      []Event  // the latest graded hand-ins, oldest first
 )
+
+var (
+	admin  address // the deployer; may only set the web app link
+	webApp string  // optional link to the Apprentice web app
+)
+
+func init(cur realm) {
+	admin = cur.Previous().Address()
+}
+
+// SetWebApp sets the link to the web app shown on the home page. Admin only.
+func SetWebApp(cur realm, url string) {
+	if cur.Previous().Address() != admin {
+		panic("only the admin can set the web app link")
+	}
+	if url != "" && !strings.HasPrefix(url, "https://") {
+		panic("the link must start with https://")
+	}
+	if len(url) > 120 || strings.ContainsAny(url, " \"'<>()[]\n") {
+		panic("invalid link")
+	}
+	webApp = url
+}
+
+func record(addr address, lesson int, passed bool, realmPath string) {
+	feed = append(feed, Event{Height: runtime.ChainHeight(), Learner: addr.String(), Lesson: lesson, Passed: passed, Realm: realmPath})
+	if len(feed) > feedSize {
+		feed = feed[len(feed)-feedSize:]
+	}
+}
 
 // ---------------------------------------------------------------------------
 // Lesson 1: Sign the guestbook. Called from a wallet.
@@ -55,6 +97,9 @@ func Enroll(cur realm, nick string) string {
 	l := learnerFor(prev.Address())
 	l.Nick = nick
 	graded++
+	if l.Passed[0] == 0 {
+		record(l.Addr, 1, true, "")
+	}
 	pass(l, 1)
 	return "Welcome to the tavern, " + nick + ". Lesson 1 passed."
 }
@@ -75,6 +120,7 @@ func OpenStall(cur realm) string {
 	if l.Stall == "" {
 		l.Stall = path
 	}
+	record(addr, 2, true, path)
 	pass(l, 2)
 	l.Feedback = "Lesson 2 passed: your stall " + path + " is open."
 	return l.Feedback
@@ -105,10 +151,12 @@ func Pour(cur realm, split func(total, guests int) int) string {
 			l.Feedback = ufmt.Sprintf("Lesson 3 not yet: %s says split(%d, %d) = %d, but each guest owes %d. Fix it and deploy a new version.",
 				path, c[0], c[1], got, want)
 			chain.Emit("HomeworkFailed", "learner", addr.String(), "lesson", "3", "realm", path)
+			record(addr, 3, false, path)
 			return l.Feedback
 		}
 	}
 	l.Measure = path
+	record(addr, 3, true, path)
 	pass(l, 3)
 	l.Feedback = "Lesson 3 passed: " + path + " pours the right measure."
 	return l.Feedback
@@ -145,6 +193,9 @@ func Taste(cur realm, answer string) string {
 	graded++
 	if strings.ToLower(strings.TrimSpace(answer)) != Recipe(Ticket(addr)) {
 		panic("not quite: read recipe.gno again, and use your own ticket")
+	}
+	if l.Passed[3] == 0 {
+		record(addr, 4, true, "")
 	}
 	pass(l, 4)
 	l.Feedback = "Lesson 4 passed: you read the recipe straight from the chain."
