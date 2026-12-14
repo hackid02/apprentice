@@ -4,8 +4,10 @@
 
 **A Gno course where the chain grades your homework.** Your homework is real code you deploy under your own address. A realm on gno.land checks it, records the result, and draws you a medal.
 
-> **Mainnet realm:** `gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0` (TODO: link once approved)
-> **Web app:** TODO · **Demo video:** TODO · **BUIDL:** TODO
+> **Web app:** https://apprentice-gno.vercel.app
+> **Realm on gno.land (Onyx testnet, live):** https://onyx.testnets.gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0
+> **Mainnet realm:** `gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0` (submitted; waiting on the mainnet package approver)
+> **Demo video:** coming soon · **BUIDL:** coming soon
 
 Built from scratch for the Gnome Tavern hackathon. First commit: December 12, 2026.
 
@@ -82,7 +84,7 @@ The web app has no server and no build step. It reads `StatsJSON`, `FeedJSON`, `
 # Gno tests (gno v1.8.1, GNOROOT set to a gno checkout)
 bash scripts/test.sh
 
-# web app, against mainnet (default) or ?net=onyx
+# web app (Onyx by default until the mainnet realm is live; ?net=mainnet or ?net=onyx to choose)
 cd web && python -m http.server 8000
 ```
 
