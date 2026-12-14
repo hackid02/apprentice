@@ -2,6 +2,7 @@
 // wallet to sign. No server, no build step.
 
 import { practice } from "./practice.js";
+import { paintClass, say, lessonLine } from "./island.js";
 
 const OWNER = "g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787";
 const PKG = `gno.land/r/${OWNER}/apprentice/v0`;
@@ -290,7 +291,7 @@ function countUp(el, to) {
 async function homeView() {
   app.innerHTML = `
   <section class="hero">
-    <img class="hero-gnome" src="gnome.svg" alt="" width="48" height="80" />
+    <span class="hero-gnome-wrap"><img class="hero-gnome" src="gnome.svg" alt="" width="48" height="80" /></span>
     <div>
       <p class="eyebrow" data-enter>A hands-on Gno course</p>
       <h1 data-enter="2">Learn Gno.<br/>The chain <em>grades</em> your homework.</h1>
@@ -352,12 +353,48 @@ async function homeView() {
   </section>`;
   animateGrader();
   paintArt();
-  const [stats, feed] = await Promise.all([qjson("StatsJSON()"), qjson("FeedJSON()")]);
+  const [stats, feed, klass] = await Promise.all([qjson("StatsJSON()"), qjson("FeedJSON()"), qjson("ClassJSON()").catch(() => [])]);
   countUp($("#s-learners"), stats.learners);
   countUp($("#s-graded"), stats.graded);
   countUp($("#s-masters"), stats.masters);
   $("#s-foot").textContent = `Live from ${NET.name}, block ${Number(stats.height).toLocaleString("en")}.`;
   $("#feed").innerHTML = feedTable(feed.slice(0, 8));
+  const hero = $(".hero");
+  paintClass(hero, klass);
+  liveIsland(hero, stats, feed);
+}
+
+// Keep the home page live: every 12 s, read the chain again. A new learner
+// walks onto the island; a new grade makes that learner's gnome speak.
+function liveIsland(hero, stats, feed) {
+  let alive = true;
+  stopLoops.push(() => (alive = false));
+  let last = feed.length ? feed[0].height : 0;
+  let learners = stats.learners;
+  (async () => {
+    while (alive) {
+      await new Promise((r) => setTimeout(r, 12000));
+      if (!alive || document.hidden) continue;
+      try {
+        const [s, f] = await Promise.all([qjson("StatsJSON()"), qjson("FeedJSON()")]);
+        if (!alive) return;
+        if (s.learners !== learners) {
+          learners = s.learners;
+          paintClass(hero, await qjson("ClassJSON()"));
+        }
+        const fresh = f.filter((e) => e.height > last).reverse();
+        if (fresh.length) {
+          last = f[0].height;
+          fresh.forEach((e, i) => setTimeout(() => say(hero, e.addr, lessonLine(e)), i * 1200));
+          $("#feed").innerHTML = feedTable(f.slice(0, 8));
+        }
+        $("#s-learners").textContent = s.learners;
+        $("#s-graded").textContent = s.graded;
+        $("#s-masters").textContent = s.masters;
+        $("#s-foot").textContent = `Live from ${NET.name}, block ${Number(s.height).toLocaleString("en")}.`;
+      } catch {}
+    }
+  })();
 }
 
 function animateGrader() {

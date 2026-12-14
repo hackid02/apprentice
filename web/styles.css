@@ -557,3 +557,25 @@ input[type="text"]:focus, textarea:focus { border-color: var(--accent); box-shad
   .nav { order: 3; width: 100%; gap: 20px; }
   .nav a[aria-current="page"]::after { display: none; }
 }
+
+/* the class, wandering the island */
+.hero-gnome-wrap { position: absolute; bottom: 24px; right: max(40px, calc(50vw - 520px)); width: 48px; height: 80px; z-index: 2; }
+.hero-gnome-wrap .hero-gnome { position: static; }
+.ground-class { position: absolute; left: 0; right: 0; bottom: 24px; height: 40px; pointer-events: none; z-index: 1; }
+.wanderer {
+  position: absolute; bottom: 0; left: var(--x); width: 24px; height: 40px; pointer-events: auto;
+  animation: wander var(--dur) linear var(--delay) infinite;
+}
+.wanderer img { display: block; width: 24px; height: 40px; image-rendering: pixelated; animation: bob 0.5s steps(2) infinite; }
+.wanderer:hover img, .wanderer:focus-visible img { animation: none; transform: translateY(-4px); }
+.wanderer .flip { display: block; animation: face var(--dur) linear var(--delay) infinite; }
+@keyframes wander { 0%, 100% { transform: translateX(0); } 45%, 50% { transform: translateX(var(--span)); } 95% { transform: translateX(0); } }
+@keyframes face { 0%, 47.5% { transform: scaleX(1); } 47.6%, 97.5% { transform: scaleX(-1); } 97.6%, 100% { transform: scaleX(1); } }
+.bubble {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; padding: 4px 8px; background: var(--surface); color: var(--ink);
+  border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--drop);
+  font: 700 0.78rem var(--display); animation: pop 220ms steps(3) both; z-index: 3;
+}
+.bubble::after { content: ""; position: absolute; top: 100%; left: calc(50% - 4px); border: 4px solid transparent; border-top-color: var(--edge); }
+@media (max-width: 860px) { .hero-gnome-wrap { right: 24px; } }
