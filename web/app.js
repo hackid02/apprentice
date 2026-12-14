@@ -13,7 +13,10 @@ const NETWORKS = {
   local: { name: "local gnodev", rpc: "http://127.0.0.1:26657", chainId: "dev", web: "http://127.0.0.1:8888", gpas: "" },
 };
 const params = new URLSearchParams(location.search);
-const NET = NETWORKS[params.get("net")] || NETWORKS.mainnet;
+// The network used when the URL has no ?net=. Onyx until the mainnet realm
+// is approved; then flip to "mainnet".
+const DEFAULT_NET = "onyx";
+const NET = NETWORKS[params.get("net")] || NETWORKS[DEFAULT_NET];
 const realmURL = `${NET.web}/r/${OWNER}/apprentice/v0`;
 
 const LESSONS = [
