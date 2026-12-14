@@ -201,3 +201,14 @@ func TestSpriteMergesRuns(t *testing.T) {
 	cv.svg(&b, 0, 0)
 	uassert.Equal(t, "<path fill='#4a9e3a' d='M0 0h6v2h-6zM10 0h2v2h-2z'/><path fill='#c8423a' d='M8 0h2v2h-2z'/>", b.String())
 }
+
+func TestClassArtAndGround(t *testing.T) {
+	uassert.True(t, strings.Contains(classSVG(nil), "href='#Visitor'"))
+	many := []string{}
+	for i := 0; i < 30; i++ {
+		many = append(many, ufmt.Sprintf("g1fake%02d", i))
+	}
+	uassert.Equal(t, 20, strings.Count(classSVG(many), "<use "))
+	uassert.True(t, strings.HasPrefix(ground(), "![](data:image/svg+xml;base64,"))
+	uassert.True(t, strings.Contains(Render("class"), "![The class: "))
+}

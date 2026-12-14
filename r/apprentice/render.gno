@@ -59,6 +59,7 @@ func renderHome() string {
 		rk.Card(ufmt.Sprintf("<gno-icon name=\"trophy\" /> **%d** %s", graduateCount, plural(graduateCount, "Master", "Masters"))),
 	))
 
+	b.WriteString(ground() + "\n\n")
 	b.WriteString("## The lessons\n\n")
 	cards := make([]string, 0, lessonCount)
 	for i, ls := range lessons {
@@ -71,11 +72,13 @@ func renderHome() string {
 	b.WriteString(rk.Columns(cards[0], cards[1]))
 	b.WriteString(rk.Columns(cards[2], cards[3]))
 
+	b.WriteString(ground() + "\n\n")
 	b.WriteString("## How the grading works\n\n")
 	b.WriteString("1. You deploy a realm under `gno.land/r/<your address>/`. Only you can deploy there.\n" +
 		"2. When it goes live, its `init` calls this realm and hands in your homework.\n" +
 		"3. The grader sees which realm called, runs your code, and records the result.\n\n")
 	b.WriteString(rk.Alert("TIP", "", "See your progress at `"+self+":u/<your address>`."))
+	b.WriteString("\n" + ground() + "\n")
 	return b.String()
 }
 
@@ -101,7 +104,7 @@ func lessonPage(n int, body string) string {
 	b.WriteString(ufmt.Sprintf("# %s\n\n", ls.title))
 	b.WriteString("You will learn " + ls.skill + ".\n\n")
 	b.WriteString(body)
-	b.WriteString("\n")
+	b.WriteString("\n" + ground() + "\n\n")
 	if n > 1 {
 		b.WriteString(rk.Button(ufmt.Sprintf("%s:lesson/%d", self, n-1), "Previous", "outline") + " ")
 	}
@@ -212,6 +215,7 @@ func renderLearner(addrStr string) string {
 	if next := nextLesson(l); next > 0 {
 		b.WriteString(rk.Button(ufmt.Sprintf("%s:lesson/%d", self, next), ufmt.Sprintf("Continue with lesson %d", next), "tip") + "\n")
 	}
+	b.WriteString("\n" + ground() + "\n")
 	return b.String()
 }
 
@@ -228,6 +232,11 @@ func renderClass() string {
 	var b strings.Builder
 	b.WriteString("[Apprentice](" + self + ") / Class\n\n")
 	b.WriteString("# The class\n\n")
+	newest := []string{}
+	for i := len(order) - 1; i >= 0 && len(newest) < 20; i-- {
+		newest = append(newest, order[i])
+	}
+	b.WriteString(classArt(newest) + "\n\n")
 	if len(order) == 0 {
 		b.WriteString("The tavern is empty tonight.\n\n" + rk.Button(self+":lesson/1", "Be the first to sign the guestbook", "tip") + "\n")
 		return b.String()

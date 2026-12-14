@@ -141,8 +141,10 @@ let artCache = null;
 async function lessonArt() {
   if (artCache) return artCache;
   const page = await qrender("");
-  const imgs = [...page.matchAll(/\((data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+)\)/g)].map((m) => m[1]);
-  artCache = imgs.slice(1, 5);
+  // Match by alt text, not position: the page also holds a banner and strips.
+  const imgs = [...page.matchAll(/!\[([^\]]*)\]\((data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+)\)/g)];
+  const realm = ["Sign the guestbook", "Open your stall", "Pour the right measure", "Read the recipe"];
+  artCache = realm.map((t) => (imgs.find((m) => m[1] === t) || [])[2]);
   return artCache;
 }
 async function paintArt() {
@@ -751,7 +753,7 @@ async function learnerView(addr) {
   if (!/^g1[0-9a-z]{38}$/.test(addr || "")) return homeView();
   app.innerHTML = `<section class="page-top"><div class="profile"><span class="skel" style="width:160px;height:160px;border-radius:50%"></span><div style="flex:1">${skelRows(2)}</div></div></section>`;
   const [l, page] = await Promise.all([qjson(`LearnerJSON("${addr}")`), qrender(`u/${addr}`)]);
-  const medalSrc = (page.match(/\((data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+)\)/) || [])[1];
+  const medalSrc = (page.match(/!\[Medal:[^\]]*\]\((data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+)\)/) || [])[1];
   const medal = medalSrc ? `<img class="medal" src="${medalSrc}" alt="Medal: ${esc(l.rank || "visitor")}" />` : "";
   const mine = wallet.address === addr;
   if (!l.enrolled) {

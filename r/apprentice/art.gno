@@ -430,17 +430,19 @@ func heroSVG() string {
 	svgOpen(&b, 720, 240)
 	sky(&b, 720, 240, "#3b6fb6", "#f6b98a")
 	cv := newCanvas(120, 40, 6)
-	cv.sprite(cloud, 2, 3)
-	cv.sprite(cloud, 92, 30)
-	cv.sprite(cloud, 104, 2)
 	cv.island(4, 50, 28)
 	for r := 29; r < 40; r++ { // a waterfall off the island's edge
 		cv.set(51, r, mix(51, r, 'A', 'a', 2))
 		cv.set(52, r, mix(52, r, 'a', 'A', 2))
 	}
 	cv.tree(12, 28)
-	cv.sprite(gnome, 26, 8)
+	cloudDrift(&b, 12, 18, 6, 720, 70)
+	cloudDrift(&b, 552, 180, 6, 720, 90)
+	cloudDrift(&b, 624, 12, 6, 720, 55)
 	cv.svg(&b, 0, 0)
+	b.WriteString("<g>" + bob("0.9s", 6))
+	spriteAt(&b, gnome, 156, 48, 6)
+	b.WriteString("</g>")
 	text(&b, "Apprentice", 336, 72, 6, 'F', 'L')
 	text(&b, "the chain grades your homework", 338, 132, 2, 'F', 'L')
 	b.WriteString("</svg>")
@@ -457,7 +459,7 @@ func lessonSVG(n int) string {
 	svgOpen(&b, 220, 120)
 	sky(&b, 220, 120, "#8cc8f0", "#e6f5ff")
 	cv := newCanvas(44, 24, 5)
-	cv.sprite(cloud, 30, 2)
+	cloudDrift(&b, 150, 10, 5, 220, 40)
 	for c := 0; c < 44; c++ {
 		cv.set(c, 20, mix(c, 20, 'G', 'H', 4))
 		cv.set(c, 21, mix(c, 21, 'g', 'D', 3))
@@ -544,4 +546,157 @@ func medal(rank string, passed int) string {
 		label = "Visitor"
 	}
 	return img("Medal: "+label+", "+ufmt.Sprintf("%d of %d lessons", passed, lessonCount), medalSVG(rank, passed))
+}
+
+// ---------------------------------------------------------------------------
+// Motion. These SVGs are shown as images, which can't run scripts but do run
+// SVG animation, so the art on gnoweb moves without any JavaScript.
+
+// spriteAt draws a sprite as one path per color at (x0, y0).
+func spriteAt(b *strings.Builder, rows []string, x0, y0, u int) {
+	p := newPaths()
+	for r, row := range rows {
+		for c := 0; c < len(row); {
+			ch := row[c]
+			if ch == '.' {
+				c++
+				continue
+			}
+			run := 1
+			for c+run < len(row) && row[c+run] == ch {
+				run++
+			}
+			p.rect(ch, x0+c*u, y0+r*u, run*u, u)
+			c += run
+		}
+	}
+	p.write(b)
+}
+
+// bob is a two-frame hop, written inside the group it moves.
+func bob(dur string, dy int) string {
+	return "<animateTransform attributeName='transform' type='translate' values='0 0;0 -" + strconv.Itoa(dy) +
+		"' dur='" + dur + "' calcMode='discrete' repeatCount='indefinite'/>"
+}
+
+// cloudDrift draws a cloud that drifts right across a scene w pixels wide
+// and wraps around, taking secs seconds a lap. It is drawn just off the left
+// edge, and the animation begins partway through its lap (a negative begin),
+// so at time zero the cloud sits at (x, y).
+func cloudDrift(b *strings.Builder, x, y, u, w, secs int) {
+	cw := 12 * u
+	lap := w + cw
+	ahead := secs * (x + cw) * 10 / lap // tenths of a second
+	b.WriteString("<g><animateTransform attributeName='transform' type='translate' values='0 0;" + strconv.Itoa(lap) +
+		" 0' dur='" + strconv.Itoa(secs) + "s' begin='-" + strconv.Itoa(ahead/10) + "." + strconv.Itoa(ahead%10) +
+		"s' repeatCount='indefinite'/>")
+	spriteAt(b, cloud, -cw, y, u)
+	b.WriteString("</g>")
+}
+
+// hats maps a rank to the sprite characters of its hat color.
+func hatFor(rank string) (byte, byte) {
+	switch rank {
+	case "Apprentice":
+		return 'U', 'u'
+	case "Journeyman":
+		return 'V', 'v'
+	case "Master":
+		return 'Y', 'y'
+	}
+	return 'G', 'g'
+}
+
+func gnomeIn(main, edge byte) []string {
+	rows := make([]string, len(gnome))
+	for i, row := range gnome {
+		row = strings.ReplaceAll(row, "G", string(main))
+		rows[i] = strings.ReplaceAll(row, "g", string(edge))
+	}
+	return rows
+}
+
+// groundSVG is the strip of grass and dirt that separates sections.
+func groundSVG() string {
+	var b strings.Builder
+	svgOpen(&b, 720, 24)
+	b.WriteString("<defs><pattern id='d' width='16' height='16' y='8' patternUnits='userSpaceOnUse'>" +
+		"<rect width='16' height='16' fill='" + block('D') + "'/>" +
+		"<rect width='8' height='8' fill='" + block('d') + "'/><rect x='8' y='8' width='8' height='8' fill='" + block('d') + "'/></pattern></defs>")
+	b.WriteString("<rect width='720' height='24' fill='url(#d)'/>")
+	b.WriteString("<rect width='720' height='6' fill='" + block('G') + "'/><rect y='6' width='720' height='2' fill='" + block('H') + "'/>")
+	b.WriteString("</svg>")
+	return b.String()
+}
+
+func ground() string { return img("", groundSVG()) }
+
+// classSVG is the class on its island: one gnome per learner, newest first,
+// hat colored by rank, each wandering at its own pace.
+func classSVG(addrs []string) string {
+	const max = 20
+	if len(addrs) > max {
+		addrs = addrs[:max]
+	}
+	var b strings.Builder
+	svgOpen(&b, 720, 220)
+	sky(&b, 720, 220, "#3b6fb6", "#f6b98a")
+	cloudDrift(&b, 40, 18, 6, 720, 80)
+	cloudDrift(&b, 520, 40, 6, 720, 60)
+	cv := newCanvas(120, 37, 6)
+	cv.island(3, 116, 26)
+	cv.svg(&b, 0, 0)
+	text(&b, "The class", 24, 24, 4, 'F', 'L')
+	count := ufmt.Sprintf("%d on the island", len(addrs))
+	if len(addrs) == 0 {
+		count = "nobody here yet"
+	}
+	text(&b, count, 24, 64, 2, 'F', 'L')
+	// one definition per hat color in use, then a <use> per learner
+	used := map[string]bool{}
+	ranks := make([]string, len(addrs))
+	for i, a := range addrs {
+		r := "Visitor"
+		if l := getLearner(address(a)); l != nil && l.rank() != "" {
+			r = l.rank()
+		}
+		ranks[i] = r
+		used[r] = true
+	}
+	if len(addrs) == 0 {
+		used["Visitor"] = true
+	}
+	b.WriteString("<defs>")
+	for _, r := range []string{"Visitor", "Apprentice", "Journeyman", "Master"} {
+		if used[r] {
+			b.WriteString("<g id='" + r + "'>")
+			m, e := hatFor(r)
+			spriteAt(&b, gnomeIn(m, e), 0, 0, 3)
+			b.WriteString("</g>")
+		}
+	}
+	b.WriteString("</defs>")
+	if len(addrs) == 0 {
+		b.WriteString("<g transform='translate(342 96)'><g>" + bob("0.9s", 3) + "<use href='#Visitor'/></g></g>")
+	}
+	step := 640 / (len(addrs) + 1)
+	for i, a := range addrs {
+		h := hash(a)
+		x := 40 + (i+1)*step - 18
+		walk := 12 + int(h%28)
+		secs := 6 + int((h>>8)%10)
+		if (h>>16)%2 == 0 {
+			walk = -walk
+		}
+		b.WriteString(ufmt.Sprintf("<g transform='translate(%d 96)'><g>", x))
+		b.WriteString("<animateTransform attributeName='transform' type='translate' values='0 0;" + strconv.Itoa(walk) +
+			" 0;0 0' dur='" + strconv.Itoa(secs) + "s' repeatCount='indefinite'/>")
+		b.WriteString("<g>" + bob("0.5s", 3) + "<use href='#" + ranks[i] + "'/></g></g></g>")
+	}
+	b.WriteString("</svg>")
+	return b.String()
+}
+
+func classArt(addrs []string) string {
+	return img(ufmt.Sprintf("The class: %d learners on a floating island", len(addrs)), classSVG(addrs))
 }
