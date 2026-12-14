@@ -602,8 +602,19 @@ function lessonDeploy(body, n, name, template, editable) {
   const intro = n === 2
     ? `<p>A realm is a Gno package with its own state. You will deploy one under your own address. When the chain activates it, its <code>init</code> hands in your homework.</p>
        <p>There is nothing to change in this one: read it, then deploy it.</p>`
-    : `<p>The tavern splits every bill. Finish <code>split</code>: return what each guest owes, the total divided by the guests, <strong>rounded up</strong>. A bill of 101 for 4 guests is 26 each.</p>
-       <p>The grader runs your function on a dozen bills, half of them picked at random when your realm goes live, so memorised answers fail.</p>`;
+    : `<p>The tavern splits every bill between its guests. Your realm hands the grader a function, <code>split</code>, and the grader tests it on a dozen bills, half of them picked at random, so memorised answers fail.</p>
+       <div class="task">
+         <h3>Your task</h3>
+         <ol>
+           <li>In the code below, find the line <code>return 0 // your code here</code>.</li>
+           <li>Replace it so <code>split</code> returns what each guest owes: <code>total</code> divided by <code>guests</code>, <strong>rounded up</strong>. A bill of 101 for 4 guests is 26 each, not 25.</li>
+           <li>Click <b>Practice run</b> to check it in your browser, free.</li>
+           <li>When all 12 bills are green, click <b>Deploy and hand it in</b>.</li>
+         </ol>
+         <details><summary>Hint 1</summary><p>In Gno, as in Go, <code>101 / 4</code> is <code>25</code>: integer division rounds down. You need to round up.</p></details>
+         <details><summary>Hint 2</summary><p>Adding <code>guests - 1</code> to the total before dividing tips any remainder over to the next whole number. Watch the bill of 0.</p></details>
+         <details><summary>Show the answer</summary><p><code>return (total + guests - 1) / guests</code> <button class="btn btn-ghost btn-small" type="button" id="fill">Put it in the code</button></p></details>
+       </div>`;
   body.innerHTML = `${intro}
     <div class="panel">
       <div class="field"><div class="field-row"><label for="code">${name}.gno</label><button class="copy" type="button" data-copy data-copy-from="#code" style="position:static">Copy</button></div>
@@ -633,6 +644,12 @@ function lessonDeploy(body, n, name, template, editable) {
   pick();
   if (wallet.learner?.passed?.[n - 1] > 0) show("#out", "ok", `<span>Already passed with <span class="mono">${esc(n === 2 ? wallet.learner.stall : wallet.learner.measure)}</span>.</span>`);
   else if (n === 3 && wallet.learner?.feedback?.includes("not yet")) show("#out", "bad", `<span>Last try: ${esc(wallet.learner.feedback)}</span>`);
+  const fill = $("#fill");
+  if (fill) fill.onclick = () => {
+    code.value = code.value.replace(/return 0 \/\/ your code here/, "return (total + guests - 1) / guests");
+    code.focus();
+    showPractice(practice(code.value));
+  };
   const tryBtn = $("#try");
   if (tryBtn) tryBtn.onclick = () => showPractice(practice(code.value));
   $("#go").onclick = async (e) => {
@@ -676,7 +693,7 @@ async function waitForGrade(n, path, tx) {
   stopLoops.push(() => (alive = false));
   const started = Date.now();
   const status = (extra) => show("#out", "wait",
-    `<span><b>Submitted at block ${esc(tx.height || "?")}.</b> gno.land checks every new package before it goes live; your grade appears the moment it does. You can leave this page.
+    `<span><b>Submitted at block ${esc(tx.height || "?")}.</b> gno.land's package approver checks every new package before it goes live, which usually takes a few minutes. Your grade appears the moment it does. <b>No need to deploy again</b>: you can leave this page and come back.
      ${NET.gpas ? `<a href="${NET.gpas}/?path=${encodeURIComponent(path)}" target="_blank" rel="noopener">Watch it in the queue</a>.` : ""} ${extra || ""}</span>`);
   status();
   while (alive) {

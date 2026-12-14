@@ -579,3 +579,9 @@ input[type="text"]:focus, textarea:focus { border-color: var(--accent); box-shad
 }
 .bubble::after { content: ""; position: absolute; top: 100%; left: calc(50% - 4px); border: 4px solid transparent; border-top-color: var(--edge); }
 @media (max-width: 860px) { .hero-gnome-wrap { right: 24px; } }
+.task { margin: 20px 0; padding: 18px 20px; background: var(--surface); border: 2px solid var(--edge); box-shadow: var(--shadow); border-left: 8px solid var(--grass); }
+.task h3 { margin-bottom: 8px; }
+.task ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.task details { border-top: 2px dashed var(--line); }
+.task summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+.task details p { margin: 0 0 10px; color: var(--ink-2); }
