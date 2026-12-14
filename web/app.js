@@ -242,7 +242,11 @@ async function route() {
     else if (parts[0] === "u") await learnerView(parts[1]);
     else await homeView();
   } catch (e) {
-    app.innerHTML = `<div class="empty"><h2>The chain did not answer</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;
+    const missing = /package not found|is not available/.test(e.message);
+    const detail = (e.message.match(/ - ([^\n]*?)(?:\s+Stack Trace|\n|$)/) || [, e.message])[1].slice(0, 200);
+    app.innerHTML = `<div class="empty"><h2>${missing ? "The course isn't open here yet" : "The chain did not answer"}</h2>
+      <p>${missing ? `The Apprentice realm is not live on ${esc(NET.name)} yet. It may still be waiting for the package approver.` : esc(detail)}</p>
+      <button class="btn" onclick="location.reload()">Try again</button></div>`;
   }
 }
 
@@ -286,6 +290,7 @@ function countUp(el, to) {
 async function homeView() {
   app.innerHTML = `
   <section class="hero">
+    <img class="hero-gnome" src="gnome.svg" alt="" width="48" height="80" />
     <div>
       <p class="eyebrow" data-enter>A hands-on Gno course</p>
       <h1 data-enter="2">Learn Gno.<br/>The chain <em>grades</em> your homework.</h1>
