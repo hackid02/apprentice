@@ -11,6 +11,21 @@
 
 Built from scratch for the Gnome Tavern hackathon. First commit: December 12, 2026.
 
+<p align="center"><img src="docs/screens/app-home.png" alt="Apprentice web app home page, with live stats read from the chain" /></p>
+
+## At a glance
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/screens/gnoweb-home.png" alt="The realm's home page on gnoweb" /><br /><b>The realm renders itself on gnoweb.</b> The banner, the block font and the live stats are drawn in Gno. No app needed.</td>
+<td width="50%" valign="top"><img src="docs/screens/learner.png" alt="A learner's transcript in the web app" /><br /><b>A real learner on Onyx.</b> Four lessons passed in four blocks, Master rank, and a medal the realm drew from the record.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screens/lesson3-wrong.png" alt="Lesson 3 practice run rejecting a rounded-down split" /><br /><b>Lesson 3 catches a wrong answer before you deploy.</b> <code>split(101, 4)</code> rounded down. Half the bills are seeded by block height, so a memorised table fails.</td>
+<td width="50%" valign="top"><img src="docs/screens/gnoweb-medal.png" alt="The same transcript rendered by the realm on gnoweb" /><br /><b>The same transcript, straight from the chain.</b> Every pass is a block height you can check.</td>
+</tr>
+</table>
+
 ---
 
 ## For judges: 60 seconds, no wallet

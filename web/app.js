@@ -283,9 +283,14 @@ const FAQ = [
   ["Can I take the course without this site?", "Yes. The realm renders every lesson itself on gno.land, with gnokey commands for each step. This site is just a friendlier front door."],
 ];
 
-function countUp(el, to) {
+function countUp(el, to, animate = true) {
   if (!el) return;
-  if (!(to > 0) || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = to; return; }
+  const label = el.nextElementSibling;
+  if (label && label.dataset.one) {
+    label.dataset.many ??= label.textContent;
+    label.textContent = to === 1 ? label.dataset.one : label.dataset.many;
+  }
+  if (!animate || !(to > 0) || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = to; return; }
   const start = performance.now();
   const dur = Math.min(900, 300 + to * 40);
   const step = (now) => {
@@ -310,9 +315,9 @@ async function homeView() {
       </div>
       <div data-enter="4">
         <div class="stats">
-          <div class="stat"><b id="s-learners" class="num"><span class="skel inline"></span></b><span>learners</span></div>
-          <div class="stat"><b id="s-graded" class="num"><span class="skel inline"></span></b><span>hand-ins graded</span></div>
-          <div class="stat"><b id="s-masters" class="num"><span class="skel inline"></span></b><span>Masters</span></div>
+          <div class="stat"><b id="s-learners" class="num"><span class="skel inline"></span></b><span data-one="learner">learners</span></div>
+          <div class="stat"><b id="s-graded" class="num"><span class="skel inline"></span></b><span data-one="hand-in graded">hand-ins graded</span></div>
+          <div class="stat"><b id="s-masters" class="num"><span class="skel inline"></span></b><span data-one="Master">Masters</span></div>
         </div>
         <p class="stats-foot" id="s-foot">Reading the chain…</p>
       </div>
@@ -396,9 +401,9 @@ function liveIsland(hero, stats, feed) {
           fresh.forEach((e, i) => setTimeout(() => say(hero, e.addr, lessonLine(e)), i * 1200));
           $("#feed").innerHTML = feedTable(f.slice(0, 8));
         }
-        $("#s-learners").textContent = s.learners;
-        $("#s-graded").textContent = s.graded;
-        $("#s-masters").textContent = s.masters;
+        countUp($("#s-learners"), s.learners, false);
+        countUp($("#s-graded"), s.graded, false);
+        countUp($("#s-masters"), s.masters, false);
         $("#s-foot").textContent = `Live from ${NET.name}, block ${Number(s.height).toLocaleString("en")}.`;
       } catch {}
     }
