@@ -229,8 +229,10 @@ function renderBar() {
 
 const app = $("#app");
 let stopLoops = [];
+let routeSeq = 0;
 
 async function route() {
+  const seq = ++routeSeq;
   stopLoops.forEach((f) => f());
   stopLoops = [];
   renderBar();
@@ -248,6 +250,7 @@ async function route() {
     else if (parts[0] === "u") await learnerView(parts[1]);
     else await homeView();
   } catch (e) {
+    if (seq !== routeSeq) return; // the learner already moved on; this page's failure no longer matters
     const missing = /package not found|is not available/.test(e.message);
     const detail = (e.message.match(/ - ([^\n]*?)(?:\s+Stack Trace|\n|$)/) || [, e.message])[1].slice(0, 200);
     app.innerHTML = `<div class="empty"><h2>${missing ? "The course isn't open here yet" : "The chain did not answer"}</h2>
@@ -772,7 +775,9 @@ async function classView() {
 async function learnerView(addr) {
   if (!/^g1[0-9a-z]{38}$/.test(addr || "")) return homeView();
   app.innerHTML = `<section class="page-top"><div class="profile"><span class="skel" style="width:160px;height:160px;border-radius:50%"></span><div style="flex:1">${skelRows(2)}</div></div></section>`;
+  const seq = routeSeq;
   const [l, page] = await Promise.all([qjson(`LearnerJSON("${addr}")`), qrender(`u/${addr}`)]);
+  if (seq !== routeSeq) return; // a newer page is showing; don't paint over it
   const medalSrc = (page.match(/!\[Medal:[^\]]*\]\((data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+)\)/) || [])[1];
   const medal = medalSrc ? `<img class="medal" src="${medalSrc}" alt="Medal: ${esc(l.rank || "visitor")}" />` : "";
   const mine = wallet.address === addr;
