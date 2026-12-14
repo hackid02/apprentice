@@ -212,3 +212,14 @@ func TestClassArtAndGround(t *testing.T) {
 	uassert.True(t, strings.HasPrefix(ground(), "![](data:image/svg+xml;base64,"))
 	uassert.True(t, strings.Contains(Render("class"), "![The class: "))
 }
+
+func TestRepeatPassStaysOutOfTheFeed(cur realm, t *testing.T) {
+	hal := testutils.TestAddress("hal")
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/" + hal.String() + "/stall/v0"))
+	OpenStall(cross(cur))
+	n := len(feed)
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/" + hal.String() + "/stall/v1"))
+	msg := OpenStall(cross(cur))
+	uassert.Equal(t, n, len(feed))
+	uassert.True(t, strings.Contains(msg, "already passed"))
+}

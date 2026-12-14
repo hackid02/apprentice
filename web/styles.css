@@ -585,3 +585,9 @@ input[type="text"]:focus, textarea:focus { border-color: var(--accent); box-shad
 .task details { border-top: 2px dashed var(--line); }
 .task summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
 .task details p { margin: 0 0 10px; color: var(--ink-2); }
+/* keep the lesson grid and its side panel inside the window */
+.lesson { grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); }
+.side, .side .panel { min-width: 0; }
+.progress-list li a { overflow-wrap: anywhere; }
+.card .meta { flex-wrap: wrap; gap: 6px 10px; }
+.card .meta .state { white-space: nowrap; }

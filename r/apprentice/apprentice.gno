@@ -117,9 +117,13 @@ func OpenStall(cur realm) string {
 	l := learnerFor(addr)
 	l.Attempts++
 	graded++
-	if l.Stall == "" {
-		l.Stall = path
+	if l.Passed[1] != 0 {
+		// A second stall is fine, but it is not news: keep the first one,
+		// and keep it out of the feed.
+		l.Feedback = "Lesson 2 already passed: your stall " + l.Stall + " is open."
+		return l.Feedback
 	}
+	l.Stall = path
 	record(addr, 2, true, path)
 	pass(l, 2)
 	l.Feedback = "Lesson 2 passed: your stall " + path + " is open."
@@ -154,6 +158,10 @@ func Pour(cur realm, split func(total, guests int) int) string {
 			record(addr, 3, false, path)
 			return l.Feedback
 		}
+	}
+	if l.Passed[2] != 0 {
+		l.Feedback = "Lesson 3 already passed with " + l.Measure + ". This one pours right too."
+		return l.Feedback
 	}
 	l.Measure = path
 	record(addr, 3, true, path)
