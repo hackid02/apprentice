@@ -6,7 +6,7 @@
 
 > **Web app:** https://apprentice-gno.vercel.app
 > **Realm on gno.land (Onyx testnet, live):** https://onyx.testnets.gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0
-> **Mainnet realm:** `gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0` (submitted; waiting on the mainnet package approver)
+> **Mainnet realm:** `gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0` (deploys as soon as its UI kit, `p/.../renderkit/v0`, clears the mainnet package approver)
 > **Demo video:** coming soon · **BUIDL:** coming soon
 
 Built from scratch for the Gnome Tavern hackathon. First commit: December 12, 2026.
