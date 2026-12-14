@@ -6,6 +6,7 @@ import (
 
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
+	"gno.land/p/nt/ufmt/v0"
 )
 
 const me = "g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787"
@@ -181,5 +182,22 @@ func TestArtRenders(t *testing.T) {
 	for _, r := range []string{"", "Apprentice", "Journeyman", "Master"} {
 		uassert.True(t, strings.Contains(medal(r, 2), "data:image/svg+xml;base64,"))
 	}
-	uassert.Equal(t, "M108 15 A78 78 0 0 1 177 84", arc(100, 92, 78, 0))
+	uassert.True(t, strings.Contains(heroSign(), "data:image/svg+xml;base64,"))
+}
+
+func TestPixelFont(t *testing.T) {
+	uassert.Equal(t, len(glyphs), len([]rune(glyphChars)))
+	for i, g := range glyphs {
+		uassert.Equal(t, 35, len(g), ufmt.Sprintf("glyph %d", i))
+	}
+	uassert.Equal(t, 0, textWidth("", 2))
+	uassert.Equal(t, 58, textWidth("Apprentice"[:5], 2))
+}
+
+func TestSpriteMergesRuns(t *testing.T) {
+	var b strings.Builder
+	cv := newCanvas(6, 1, 2)
+	cv.sprite([]string{"GGG.RG"}, 0, 0)
+	cv.svg(&b, 0, 0)
+	uassert.Equal(t, "<path fill='#4a9e3a' d='M0 0h6v2h-6zM10 0h2v2h-2z'/><path fill='#c8423a' d='M8 0h2v2h-2z'/>", b.String())
 }

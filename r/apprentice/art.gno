@@ -2,147 +2,546 @@ package apprentice
 
 import (
 	"encoding/base64"
+	"strconv"
 	"strings"
 
 	"gno.land/p/nt/ufmt/v0"
 )
 
-// The realm draws its own pictures: every image on these pages is SVG
-// generated here, on chain.
-
-const (
-	ink    = "#2b1d14" // dark wood
-	wood   = "#8a5a35"
-	wood2  = "#a8713f"
-	brass  = "#d4a24a"
-	cream  = "#f6ead2"
-	ale    = "#e8a13a"
-	foam   = "#fff8ea"
-	green  = "#3f8f5a"
-	muted  = "#b9a88f"
-	family = "font-family='Georgia, serif'"
-)
+// The realm draws its own pictures: every image on these pages is voxel-style
+// pixel art, generated here on chain from sprites stored as strings. One
+// character is one block; '.' is empty.
 
 func img(alt, svg string) string {
 	return "![" + alt + "](data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(svg)) + ")"
 }
 
-func svgOpen(w, h int) string {
-	return ufmt.Sprintf("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d' viewBox='0 0 %d %d'>", w, h, w, h)
+func svgOpen(b *strings.Builder, w, h int) {
+	b.WriteString(ufmt.Sprintf("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d' viewBox='0 0 %d %d' shape-rendering='crispEdges'>", w, h, w, h))
 }
 
-// heroSign is the tavern sign hanging over the course.
-func heroSign() string {
-	var b strings.Builder
-	b.WriteString(svgOpen(720, 240))
-	// bracket and chains
-	b.WriteString("<rect x='40' y='14' width='640' height='10' rx='5' fill='" + ink + "'/>")
-	b.WriteString("<path d='M180 24v34M540 24v34' stroke='" + muted + "' stroke-width='3' stroke-dasharray='6 4'/>")
-	// board
-	b.WriteString("<rect x='90' y='58' width='540' height='160' rx='18' fill='" + wood + "'/>")
-	b.WriteString("<rect x='102' y='70' width='516' height='136' rx='12' fill='none' stroke='" + brass + "' stroke-width='3'/>")
-	for i := 0; i < 4; i++ {
-		y := 96 + i*30
-		b.WriteString(ufmt.Sprintf("<path d='M112 %d h496' stroke='%s' stroke-width='2' opacity='.35'/>", y, wood2))
+// block maps a sprite character to its color.
+func block(ch byte) string {
+	switch ch {
+	case 'G':
+		return "#4a9e3a" // grass, hat
+	case 'g':
+		return "#2f7a2b" // dark grass
+	case 'H':
+		return "#7cc95a" // light grass
+	case 'S':
+		return "#f2b58c" // skin
+	case 'N':
+		return "#e2705a" // nose
+	case 'E':
+		return "#1e1a18" // ink
+	case 'W':
+		return "#f4f3ee" // beard
+	case 'w':
+		return "#cfcfc6" // beard shade, pencil lines
+	case 'B':
+		return "#2f55a4" // tunic
+	case 'b':
+		return "#213d7a" // tunic shade
+	case 'L':
+		return "#6b4423" // dark wood
+	case 'l':
+		return "#9a6a3c" // light wood
+	case 'Y':
+		return "#e3b341" // gold
+	case 'y':
+		return "#a87e22" // gold shade
+	case 'K':
+		return "#3b2a1f" // boots
+	case 'D':
+		return "#8b5a2b" // dirt
+	case 'd':
+		return "#6e4521" // dark dirt
+	case 'T':
+		return "#8d8d8d" // stone
+	case 't':
+		return "#6b6b6b" // dark stone
+	case 'A':
+		return "#4fa3e0" // water
+	case 'a':
+		return "#a8dcf7" // light water, glass
+	case 'C':
+		return "#ffffff" // cloud
+	case 'c':
+		return "#f7c6b5" // sunset cloud
+	case 'R':
+		return "#c8423a" // red
+	case 'P':
+		return "#fbf3e2" // paper
+	case 'O':
+		return "#e8a13a" // ale
+	case 'F':
+		return "#fff8ea" // foam
+	case 'U':
+		return "#c07a3a" // bronze
+	case 'u':
+		return "#8a5424"
+	case 'V':
+		return "#b9c3cc" // silver
+	case 'v':
+		return "#7d8790"
 	}
-	// mug
-	b.WriteString("<g transform='translate(128 92)'>")
-	b.WriteString("<rect x='0' y='16' width='58' height='72' rx='8' fill='" + ale + "'/>")
-	b.WriteString("<path d='M58 32h12a12 12 0 0 1 0 40H58' fill='none' stroke='" + ale + "' stroke-width='8'/>")
-	b.WriteString("<path d='M-4 18c6-16 22-18 32-10c8-10 26-8 34 6c-12 6-54 8-66 4z' fill='" + foam + "'/>")
-	b.WriteString("</g>")
-	// words
-	b.WriteString("<text x='418' y='136' text-anchor='middle' " + family + " font-size='50' font-weight='bold' fill='" + cream + "' letter-spacing='2'>APPRENTICE</text>")
-	b.WriteString("<text x='418' y='178' text-anchor='middle' " + family + " font-size='20' fill='" + brass + "'>the chain grades your homework</text>")
-	b.WriteString("</svg>")
-	return img("The Apprentice tavern sign", b.String())
+	return "#ff00ff"
 }
 
-// lessonArt is a small picture for each lesson.
-func lessonArt(n int) string {
-	var b strings.Builder
-	b.WriteString(svgOpen(220, 120))
-	b.WriteString("<rect width='220' height='120' rx='14' fill='" + cream + "'/>")
-	switch n {
-	case 1: // guestbook and quill
-		b.WriteString("<path d='M40 30h68v66H40zM112 30h68v66h-68z' fill='#fff' stroke='" + wood + "' stroke-width='3'/>")
-		b.WriteString("<path d='M52 48h44M52 60h44M52 72h30M124 48h44M124 60h20' stroke='" + muted + "' stroke-width='3'/>")
-		b.WriteString("<path d='M150 84c20-30 36-52 52-64c-6 22-22 46-46 68z' fill='" + brass + "'/>")
-		b.WriteString("<path d='M150 84l-6 10' stroke='" + ink + "' stroke-width='3'/>")
-	case 2: // market stall
-		b.WriteString("<path d='M46 50h128l-8-22H54z' fill='" + wood2 + "'/>")
-		for i := 0; i < 4; i++ {
-			c := ale
-			if i%2 == 1 {
-				c = cream
+
+// canvas is a grid of blocks. Later draws cover earlier ones, and the SVG
+// comes out as one path per color, which keeps a busy scene small.
+type canvas struct {
+	w, h, u int
+	cells   []byte
+}
+
+func newCanvas(w, h, u int) *canvas {
+	return &canvas{w: w, h: h, u: u, cells: make([]byte, w*h)}
+}
+
+func (cv *canvas) set(c, r int, ch byte) {
+	if c >= 0 && c < cv.w && r >= 0 && r < cv.h && ch != '.' && ch != ' ' {
+		cv.cells[r*cv.w+c] = ch
+	}
+}
+
+func (cv *canvas) sprite(rows []string, c0, r0 int) {
+	for r, row := range rows {
+		for c := 0; c < len(row); c++ {
+			cv.set(c0+c, r0+r, row[c])
+		}
+	}
+}
+
+// paths collects path data per color, in first-use order.
+type paths struct {
+	order []byte
+	d     map[byte]*strings.Builder
+}
+
+func newPaths() *paths { return &paths{d: map[byte]*strings.Builder{}} }
+
+func (p *paths) rect(ch byte, x, y, w, h int) {
+	sb, ok := p.d[ch]
+	if !ok {
+		sb = &strings.Builder{}
+		p.d[ch] = sb
+		p.order = append(p.order, ch)
+	}
+	ws := strconv.Itoa(w)
+	sb.WriteString("M" + strconv.Itoa(x) + " " + strconv.Itoa(y) + "h" + ws + "v" + strconv.Itoa(h) + "h-" + ws + "z")
+}
+
+func (p *paths) write(b *strings.Builder) {
+	for _, ch := range p.order {
+		b.WriteString("<path fill='" + block(ch) + "' d='" + p.d[ch].String() + "'/>")
+	}
+}
+
+// svg writes the canvas with its top left at (x0, y0).
+func (cv *canvas) svg(b *strings.Builder, x0, y0 int) {
+	p := newPaths()
+	u := cv.u
+	for r := 0; r < cv.h; r++ {
+		for c := 0; c < cv.w; {
+			ch := cv.cells[r*cv.w+c]
+			if ch == 0 {
+				c++
+				continue
 			}
-			b.WriteString(ufmt.Sprintf("<path d='M%d 50a16 12 0 0 0 32 0z' fill='%s' stroke='%s' stroke-width='2'/>", 46+i*32, c, wood))
+			run := 1
+			for c+run < cv.w && cv.cells[r*cv.w+c+run] == ch {
+				run++
+			}
+			p.rect(ch, x0+c*u, y0+r*u, run*u, u)
+			c += run
 		}
-		b.WriteString("<rect x='54' y='62' width='112' height='38' rx='4' fill='" + wood + "'/>")
-		b.WriteString("<path d='M60 62v38M160 62v38' stroke='" + ink + "' stroke-width='4'/>")
-		b.WriteString("<circle cx='92' cy='76' r='7' fill='" + green + "'/><circle cx='112' cy='76' r='7' fill='" + ale + "'/><circle cx='132' cy='76' r='7' fill='" + green + "'/>")
-	case 3: // pouring into three mugs
-		b.WriteString("<path d='M70 20h40l-6 22H76z' fill='" + wood + "'/>")
-		b.WriteString("<path d='M100 42c4 14 8 22 10 32' stroke='" + ale + "' stroke-width='5' fill='none'/>")
-		for i := 0; i < 3; i++ {
-			x := 52 + i*44
-			b.WriteString(ufmt.Sprintf("<rect x='%d' y='70' width='30' height='34' rx='5' fill='%s'/>", x, ale))
-			b.WriteString(ufmt.Sprintf("<path d='M%d 72c4-8 22-8 30 0z' fill='%s'/>", x, foam))
-		}
-		b.WriteString("<text x='176' y='40' " + family + " font-size='22' fill='" + ink + "'>&#247;3</text>")
-	case 4: // recipe scroll
-		b.WriteString("<rect x='60' y='22' width='100' height='78' rx='6' fill='#fff' stroke='" + wood + "' stroke-width='3'/>")
-		b.WriteString("<rect x='52' y='16' width='116' height='12' rx='6' fill='" + wood2 + "'/><rect x='52' y='94' width='116' height='12' rx='6' fill='" + wood2 + "'/>")
-		b.WriteString("<text x='72' y='50' font-family='monospace' font-size='12' fill='" + green + "'>func Recipe(</text>")
-		b.WriteString("<path d='M72 62h70M72 74h52' stroke='" + muted + "' stroke-width='3'/>")
-		b.WriteString("<circle cx='160' cy='84' r='16' fill='none' stroke='" + ink + "' stroke-width='4'/><path d='M171 95l14 14' stroke='" + ink + "' stroke-width='5'/>")
 	}
-	b.WriteString("</svg>")
-	return img(lessons[n-1].title, b.String())
+	p.write(b)
 }
 
-// medal is a learner's rank medal with a ring showing progress.
-func medal(rank string, passed int) string {
-	color := muted
+// sky paints a two-stop gradient background.
+func sky(b *strings.Builder, w, h int, top, bottom string) {
+	b.WriteString("<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='" + top + "'/><stop offset='1' stop-color='" + bottom + "'/></linearGradient></defs>")
+	b.WriteString(ufmt.Sprintf("<rect width='%d' height='%d' fill='url(#s)'/>", w, h))
+}
+
+// The pixel font: 5x7 glyphs, '#' is a block.
+const glyphChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/÷"
+
+var glyphs = [...]string{
+	".###.#...##...#######...##...##...#", // A
+	"####.#...##...#####.#...##...#####.", // B
+	".###.#...##....#....#....#...#.###.", // C
+	"####.#...##...##...##...##...#####.", // D
+	"######....#....####.#....#....#####", // E
+	"######....#....####.#....#....#....", // F
+	".###.#...##....#.####...##...#.####", // G
+	"#...##...##...#######...##...##...#", // H
+	".###...#....#....#....#....#...###.", // I
+	"..###...#....#....#....#.#..#..##..", // J
+	"#...##..#.#.#..##...#.#..#..#.#...#", // K
+	"#....#....#....#....#....#....#####", // L
+	"#...###.###.#.##.#.##...##...##...#", // M
+	"#...##...###..##.#.##..###...##...#", // N
+	".###.#...##...##...##...##...#.###.", // O
+	"####.#...##...#####.#....#....#....", // P
+	".###.#...##...##...##.#.##..#..##.#", // Q
+	"####.#...##...#####.#.#..#..#.#...#", // R
+	".#####....#.....###.....#....#####.", // S
+	"#####..#....#....#....#....#....#..", // T
+	"#...##...##...##...##...##...#.###.", // U
+	"#...##...##...##...##...#.#.#...#..", // V
+	"#...##...##...##.#.##.#.##.#.#.#.#.", // W
+	"#...##...#.#.#...#...#.#.#...##...#", // X
+	"#...##...#.#.#...#....#....#....#..", // Y
+	"#####....#...#...#...#...#....#####", // Z
+	".###.#...##..###.#.###..##...#.###.", // 0
+	"..#...##....#....#....#....#...###.", // 1
+	".###.#...#....#...#...#...#...#####", // 2
+	"####.....#....#.###.....#....#####.", // 3
+	"...#...##..#.#.#..#.#####...#....#.", // 4
+	"######....####.....#....##...#.###.", // 5
+	".###.#....#....####.#...##...#.###.", // 6
+	"#####....#...#...#...#....#....#...", // 7
+	".###.#...##...#.###.#...##...#.###.", // 8
+	".###.#...##...#.####....#....#.###.", // 9
+	"....#...#....#...#...#....#...#....", // /
+	"......." + "#......." + "#####" + "......." + "#.......", // ÷
+}
+
+// textWidth is the width in pixels of s drawn at u pixels per block.
+func textWidth(s string, u int) int {
+	n := len([]rune(s))
+	if n == 0 {
+		return 0
+	}
+	return (n*6 - 1) * u
+}
+
+// text draws s in the pixel font. With shadow != 0, a copy offset by one
+// block goes underneath, like letters carved in relief.
+func text(b *strings.Builder, s string, x, y, u int, face, shadow byte) {
+	p := newPaths()
+	if shadow != 0 {
+		textPass(p, s, x+u, y+u, u, shadow)
+	}
+	textPass(p, s, x, y, u, face)
+	p.write(b)
+}
+
+func textPass(p *paths, s string, x, y, u int, ch byte) {
+	for _, r := range strings.ToUpper(s) {
+		g := glyphAt(r)
+		for row := 0; row < 7 && g != ""; row++ {
+			line := g[row*5 : row*5+5]
+			for c := 0; c < 5; {
+				if line[c] != '#' {
+					c++
+					continue
+				}
+				run := 1
+				for c+run < 5 && line[c+run] == '#' {
+					run++
+				}
+				p.rect(ch, x+c*u, y+row*u, run*u, u)
+				c += run
+			}
+		}
+		x += 6 * u
+	}
+}
+
+// glyphAt returns the glyph for r, or "" for a space or an unknown rune.
+func glyphAt(r rune) string {
+	i := 0
+	for _, g := range glyphChars {
+		if g == r {
+			return glyphs[i]
+		}
+		i++
+	}
+	return ""
+}
+
+var gnome = []string{
+	".....GG.....",
+	".....GGg....",
+	"....GGGg....",
+	"....GGGg....",
+	"...GGGGGg...",
+	"...GGGGGg...",
+	"..GGGGGGGg..",
+	".gggggggggg.",
+	"..SSSSSSSS..",
+	"..SESSSSES..",
+	"..SSSNNSSS..",
+	".WWSSNNSSWW.",
+	".WWWWWWWWWW.",
+	"BBWWWWWWWWBB",
+	"BBBwWWWWwBBB",
+	"SBBBwWWwBBBS",
+	".LLLLYYLLLL.",
+	".BBBBBBBBBB.",
+	".bBBB..BBBb.",
+	".KKKK..KKKK.",
+}
+
+var cloud = []string{
+	"...cccc.....",
+	".ccCCCCcc...",
+	"cCCCCCCCCcc.",
+}
+
+var spriteBook = []string{
+	"..........................RR",
+	".........................RRR",
+	"........................RRR.",
+	"PPPPPPPPPPPPdPPPPPPPPPPRRR..",
+	"PwwwwwwwwwPPdPPwwwwwwwRRP...",
+	"PPPPPPPPPPPPdPPPPPPPPRRPP...",
+	"PwwwwwwwPPPPdPPwwwwwwEPPP...",
+	"PPPPPPPPPPPPdPPPPPPPEPPPP...",
+	"PwwwwwwwwwPPdPPwwwPPPPPPP...",
+	"PPPPPPPPPPPPdPPPPPPPPPPPP...",
+	"PwwwwwPPPPPPdPPPPPPPPPPPP...",
+	"PPPPPPPPPPPPdPPPPPPPPPPPP...",
+	"LLLLLLLLLLLLLLLLLLLLLLLLLL..",
+	".llllllllllllllllllllllll...",
+}
+
+var spriteStall = []string{
+	"RRRPPPRRRPPPRRRPPPRRRPPP",
+	"RRRPPPRRRPPPRRRPPPRRRPPP",
+	"RRRPPPRRRPPPRRRPPPRRRPPP",
+	".RR.PP.RR.PP.RR.PP.RR.P.",
+	".L....................L.",
+	".L....................L.",
+	".L....................L.",
+	".L...OO..GG..OO..GG...L.",
+	".L..OOOOGGGGOOOOGGGG..L.",
+	".LLLLLLLLLLLLLLLLLLLLLL.",
+	".llllllllllllllllllllll.",
+	".l....................l.",
+	".l....................l.",
+}
+
+var spriteMug = []string{
+	"FFFFF..",
+	"FFFFF..",
+	"OOOOOL.",
+	"OYOOO.L",
+	"OYOOO.L",
+	"OYOOOL.",
+	"OOOOO..",
+	"LLLLL..",
+}
+
+var spriteScroll = []string{
+	"LllllllllllllllllllL",
+	"LllllllllllllllllllL",
+	".PPPPPPPPPPPPPPPPPP.",
+	".PGGGGPAAAAAAPPPPPP.",
+	".PPPPPPPPPPPPPPPPPP.",
+	".PPPwwwwwwwwwwPPPPP.",
+	".PPPPPPPPPPPPPPPPPP.",
+	".PPPwwwwwwwPPPPPPPP.",
+	".PPPPPPPPPPPPPPPPPP.",
+	".PPPwwwwwwwwwPPPPPP.",
+	".PPPPPPPPPPPPPPPPPP.",
+	".POOOOOPPPPPPPPPPPP.",
+	"LllllllllllllllllllL",
+	"LllllllllllllllllllL",
+}
+
+var spriteLens = []string{
+	"..KKKKK...",
+	".KaaaaaK..",
+	"KaaCaaaaK.",
+	"KaCaaaaaK.",
+	"KaaaaaaaK.",
+	".KaaaaaK..",
+	"..KKKKKL..",
+	".......LL.",
+	"........LL",
+}
+
+
+// mix picks a block for (c, r) from a fixed, noisy-looking pattern.
+func mix(c, r int, a, b byte, every int) byte {
+	if (c*31+r*17)%every == 0 {
+		return b
+	}
+	return a
+}
+
+// island draws a floating block of land: grass, dirt, then stone tapering
+// to a ragged point, from column c0 to c1 starting at row top.
+func (cv *canvas) island(c0, c1, top int) {
+	cut := []int{0, 0, 0, 0, 2, 5, 9, 13, 18, 23}
+	for i, k := range cut {
+		r := top + i
+		for c := c0 + k; c <= c1-k; c++ {
+			if i > 3 && (c*7+r*3)%4 == 0 && (c == c0+k || c == c1-k) {
+				continue
+			}
+			var ch byte
+			switch {
+			case i == 0:
+				ch = mix(c, r, 'G', 'H', 4)
+			case i == 1:
+				ch = mix(c, r, 'g', 'D', 3)
+			case i < 4:
+				ch = mix(c, r, 'D', 'd', 3)
+			default:
+				ch = mix(c, r, 'T', 't', 3)
+			}
+			cv.set(c, r, ch)
+		}
+	}
+}
+
+// tree draws a round leafy tree with its trunk base at (c, base).
+func (cv *canvas) tree(c, base int) {
+	for r := base - 8; r < base; r++ {
+		cv.set(c, r, 'L')
+		cv.set(c+1, r, 'l')
+	}
+	for r := base - 16; r <= base-7; r++ {
+		for cc := c - 6; cc <= c+7; cc++ {
+			x, y := 2*(cc-c)-1, 2*(r-(base-12))-1
+			if 81*x*x+196*y*y > 15876 {
+				continue
+			}
+			ch := mix(cc, r, 'G', 'H', 5)
+			if y > 3 {
+				ch = mix(cc, r, 'g', 'G', 4)
+			}
+			cv.set(cc, r, ch)
+		}
+	}
+}
+
+// heroSVG is the course banner: a gnome on a floating island at sunset.
+func heroSVG() string {
+	var b strings.Builder
+	svgOpen(&b, 720, 240)
+	sky(&b, 720, 240, "#3b6fb6", "#f6b98a")
+	cv := newCanvas(120, 40, 6)
+	cv.sprite(cloud, 2, 3)
+	cv.sprite(cloud, 92, 30)
+	cv.sprite(cloud, 104, 2)
+	cv.island(4, 50, 28)
+	for r := 29; r < 40; r++ { // a waterfall off the island's edge
+		cv.set(51, r, mix(51, r, 'A', 'a', 2))
+		cv.set(52, r, mix(52, r, 'a', 'A', 2))
+	}
+	cv.tree(12, 28)
+	cv.sprite(gnome, 26, 8)
+	cv.svg(&b, 0, 0)
+	text(&b, "Apprentice", 336, 72, 6, 'F', 'L')
+	text(&b, "the chain grades your homework", 338, 132, 2, 'F', 'L')
+	b.WriteString("</svg>")
+	return b.String()
+}
+
+func heroSign() string {
+	return img("Apprentice: a gnome on a floating island. The chain grades your homework.", heroSVG())
+}
+
+// lessonSVG is a small scene for each lesson, on a strip of grass.
+func lessonSVG(n int) string {
+	var b strings.Builder
+	svgOpen(&b, 220, 120)
+	sky(&b, 220, 120, "#8cc8f0", "#e6f5ff")
+	cv := newCanvas(44, 24, 5)
+	cv.sprite(cloud, 30, 2)
+	for c := 0; c < 44; c++ {
+		cv.set(c, 20, mix(c, 20, 'G', 'H', 4))
+		cv.set(c, 21, mix(c, 21, 'g', 'D', 3))
+		cv.set(c, 22, mix(c, 22, 'D', 'd', 3))
+		cv.set(c, 23, mix(c, 23, 'd', 'D', 3))
+	}
+	switch n {
+	case 1: // sign the guestbook
+		cv.sprite(spriteBook, 8, 6)
+	case 2: // set up your stall
+		cv.sprite(spriteStall, 10, 7)
+	case 3: // split the bill
+		for i := 0; i < 3; i++ {
+			cv.sprite(spriteMug, 6+i*9, 12)
+		}
+	case 4: // read the recipe
+		cv.sprite(spriteScroll, 8, 6)
+		cv.sprite(spriteLens, 22, 10)
+	}
+	cv.svg(&b, 0, 0)
+	if n == 3 {
+		text(&b, "÷3", 165, 65, 3, 'E', 0)
+	}
+	b.WriteString("</svg>")
+	return b.String()
+}
+
+func lessonArt(n int) string {
+	return img(lessons[n-1].title, lessonSVG(n))
+}
+
+// medalSVG is a learner's rank medal: a block disc in the rank's metal, the
+// rank's initial, one cube per lesson passed, and the rank's name.
+func medalSVG(rank string, passed int) string {
+	face, edge := byte('T'), byte('t')
 	switch rank {
 	case "Apprentice":
-		color = "#b87333"
+		face, edge = 'U', 'u'
 	case "Journeyman":
-		color = "#a9b4bf"
+		face, edge = 'V', 'v'
 	case "Master":
-		color = brass
+		face, edge = 'Y', 'y'
 	}
 	label := rank
 	if label == "" {
 		label = "Visitor"
 	}
 	var b strings.Builder
-	b.WriteString(svgOpen(200, 200))
-	// ribbon
-	b.WriteString("<path d='M70 120l-22 70l30-14l18 24l14-70zM130 120l22 70l-30-14l-18 24l-14-70z' fill='" + wood + "'/>")
-	// progress ring: 4 arcs
-	for i := 0; i < lessonCount; i++ {
-		c := "#e5dccb"
-		if i < passed {
-			c = green
+	svgOpen(&b, 200, 200)
+	cv := newCanvas(25, 19, 8)
+	for r := 0; r <= 18; r++ {
+		for c := 3; c <= 21; c++ {
+			dx, dy := c-12, r-9
+			if d := dx*dx + dy*dy; d <= 85 {
+				ch := face
+				if d >= 60 {
+					ch = edge
+				}
+				cv.set(c, r, ch)
+			}
 		}
-		b.WriteString(ufmt.Sprintf("<path d='%s' fill='none' stroke='%s' stroke-width='10' stroke-linecap='round'/>", arc(100, 92, 78, i), c))
 	}
-	b.WriteString("<circle cx='100' cy='92' r='62' fill='" + color + "'/>")
-	b.WriteString("<circle cx='100' cy='92' r='52' fill='none' stroke='" + cream + "' stroke-width='2' opacity='.7'/>")
-	b.WriteString("<text x='100' y='90' text-anchor='middle' " + family + " font-size='17' font-weight='bold' fill='" + ink + "'>" + label + "</text>")
-	b.WriteString(ufmt.Sprintf("<text x='100' y='114' text-anchor='middle' %s font-size='14' fill='%s'>%d of %d</text>", family, ink, passed, lessonCount))
+	cv.svg(&b, 0, 0)
+	text(&b, label[:1], 85, 55, 6, 'F', edge)
+	p := newPaths()
+	for i := 0; i < lessonCount; i++ {
+		top, body := byte('w'), byte('T')
+		if i < passed {
+			top, body = 'H', 'G'
+		}
+		x := 51 + i*26
+		p.rect(top, x, 158, 20, 4)
+		p.rect(body, x, 162, 20, 12)
+	}
+	p.write(&b)
+	text(&b, label, 100-textWidth(label, 2)/2, 184, 2, 'E', 0)
 	b.WriteString("</svg>")
-	return img("Medal: "+label+", "+ufmt.Sprintf("%d of %d lessons", passed, lessonCount), b.String())
+	return b.String()
 }
 
-// arc returns the path of quarter i of a ring, with a small gap between quarters.
-func arc(cx, cy, r, i int) string {
-	// Unit points (x1000) at the quarter starts -84, 6, 96, 186 degrees and
-	// ends -6, 84, 174, 264 degrees: 78-degree arcs, clockwise from the top.
-	starts := [4][2]int{{105, -995}, {995, 105}, {-105, 995}, {-995, -105}}
-	ends := [4][2]int{{995, -105}, {105, 995}, {-995, 105}, {-105, -995}}
-	s, e := starts[i], ends[i]
-	return ufmt.Sprintf("M%d %d A%d %d 0 0 1 %d %d",
-		cx+s[0]*r/1000, cy+s[1]*r/1000, r, r, cx+e[0]*r/1000, cy+e[1]*r/1000)
+func medal(rank string, passed int) string {
+	label := rank
+	if label == "" {
+		label = "Visitor"
+	}
+	return img("Medal: "+label+", "+ufmt.Sprintf("%d of %d lessons", passed, lessonCount), medalSVG(rank, passed))
 }
