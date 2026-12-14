@@ -1,6 +1,8 @@
 // Apprentice web app. Reads the chain over JSON-RPC and asks the Adena
 // wallet to sign. No server, no build step.
 
+import { practice } from "./practice.js";
+
 const OWNER = "g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787";
 const PKG = `gno.land/r/${OWNER}/apprentice/v0`;
 
@@ -229,6 +231,9 @@ async function route() {
   const h = (location.hash || "#/").slice(1);
   const parts = h.split("/").filter(Boolean);
   window.scrollTo(0, 0);
+  app.classList.remove("page-in");
+  void app.offsetWidth;
+  app.classList.add("page-in");
   try {
     if (parts[0] === "lesson") await lessonView(Number(parts[1]));
     else if (parts[0] === "learn") await learnView();
@@ -264,6 +269,19 @@ const FAQ = [
   ["Is this site safe to connect?", "It has no server and holds no keys. It reads the public chain and asks Adena to sign; every transaction shows in your wallet before it is sent."],
   ["Can I take the course without this site?", "Yes. The realm renders every lesson itself on gno.land, with gnokey commands for each step. This site is just a friendlier front door."],
 ];
+
+function countUp(el, to) {
+  if (!el) return;
+  if (!(to > 0) || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = to; return; }
+  const start = performance.now();
+  const dur = Math.min(900, 300 + to * 40);
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / dur);
+    el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString("en");
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 async function homeView() {
   app.innerHTML = `
@@ -330,9 +348,9 @@ async function homeView() {
   animateGrader();
   paintArt();
   const [stats, feed] = await Promise.all([qjson("StatsJSON()"), qjson("FeedJSON()")]);
-  $("#s-learners").textContent = stats.learners;
-  $("#s-graded").textContent = stats.graded;
-  $("#s-masters").textContent = stats.masters;
+  countUp($("#s-learners"), stats.learners);
+  countUp($("#s-graded"), stats.graded);
+  countUp($("#s-masters"), stats.masters);
   $("#s-foot").textContent = `Live from ${NET.name}, block ${Number(stats.height).toLocaleString("en")}.`;
   $("#feed").innerHTML = feedTable(feed.slice(0, 8));
 }
@@ -548,7 +566,8 @@ function lessonDeploy(body, n, name, template, editable) {
         <textarea id="code" spellcheck="false" ${editable ? "" : "readonly"} aria-describedby="code-hint">${esc(template)}</textarea>
         <p class="hint" id="code-hint">${editable ? "Edit the line marked <code>// your code here</code>. Tab inserts a tab." : "Read-only. This realm is your homework as written."}</p></div>
       <div class="field"><label>Deploys to</label><div class="pathline"><span class="mono" id="path">Connect your wallet to see your path.</span><span id="path-copy"></span></div></div>
-      <button class="btn" id="go">Deploy and hand it in</button>
+      <div class="actions-row">${editable ? '<button class="btn btn-ghost" id="try" type="button">Practice run</button>' : ""}<button class="btn" id="go">Deploy and hand it in</button></div>
+      ${editable ? '<div id="practice" aria-live="polite"></div>' : ""}
       <div id="out" aria-live="polite"></div>
     </div>
     <p class="learned">${n === 2 ? "<code>cross(cur)</code> steps into another realm. There, <code>cur.Previous().PkgPath()</code> is your stall's path, which proves who wrote it." : "Your <code>split</code> ran as your realm's code: it cannot touch the grader's state, and the grader cannot touch yours."}</p>`;
@@ -570,6 +589,8 @@ function lessonDeploy(body, n, name, template, editable) {
   pick();
   if (wallet.learner?.passed?.[n - 1] > 0) show("#out", "ok", `<span>Already passed with <span class="mono">${esc(n === 2 ? wallet.learner.stall : wallet.learner.measure)}</span>.</span>`);
   else if (n === 3 && wallet.learner?.feedback?.includes("not yet")) show("#out", "bad", `<span>Last try: ${esc(wallet.learner.feedback)}</span>`);
+  const tryBtn = $("#try");
+  if (tryBtn) tryBtn.onclick = () => showPractice(practice(code.value));
   $("#go").onclick = async (e) => {
     const btn = e.currentTarget;
     if (!wallet.address && !(await connect())) return;
@@ -590,6 +611,20 @@ function lessonDeploy(body, n, name, template, editable) {
       show("#out", "bad", `<span>${esc(friendly(err.message))}</span>`);
     }
   };
+}
+
+function showPractice(r) {
+  const el = $("#practice");
+  if (r.error) {
+    el.innerHTML = `<div class="result bad"><span><b>Can't run this yet.</b> ${esc(r.error)}</span></div>`;
+    return;
+  }
+  const bad = r.results.find((x) => !x.ok);
+  el.innerHTML = `<div class="practice">
+    <div class="practice-head"><b>${r.ok ? "✓ All 12 bills right" : "✗ Not yet"}</b><span class="hint">Practice run in your browser. The chain gives the real grade.</span></div>
+    <div class="bills">${r.results.map((x) => `<span class="bill ${x.ok ? "ok" : "bad"}" title="split(${x.t}, ${x.g}) = ${x.got ?? "panic"}, want ${x.want}"><span class="num">${x.t}÷${x.g}</span><b class="num">${x.ok ? x.got : "✗"}</b>${x.random ? '<i>random</i>' : ""}</span>`).join("")}</div>
+    ${bad ? `<p class="practice-why">split(${bad.t}, ${bad.g}) ${bad.panic ? `panicked: ${esc(bad.panic)}` : `returned <b>${bad.got}</b>, but each guest owes <b>${bad.want}</b>`}.${bad.got != null && bad.got === Math.floor(bad.t / bad.g) && bad.got !== bad.want ? " That's rounded down; the tavern rounds up." : ""}</p>` : "<p class=\"practice-why\">Looks right. Deploy it and the chain will grade it for real.</p>"}
+  </div>`;
 }
 
 async function waitForGrade(n, path, tx) {
@@ -686,13 +721,41 @@ async function learnerView(addr) {
       <div><span class="kicker">${mine ? "Your transcript" : "Transcript"}</span><h1>${esc(l.nick)}</h1>
         <div class="sub"><span class="tag">${esc(l.rank)}</span>${bar4(passedCount(l))}<span class="num">${passedCount(l)} of 4</span><span>· ticket <span class="num">${l.ticket}</span></span></div>
         <div class="pathline" style="margin-top:12px"><span class="mono">${esc(addr)}</span>${copyButton(addr)}</div></div></div>
-    <p class="hint">The medal was drawn by the realm itself, on chain, from this learner's record.</p>
+    <div class="share-row"><p class="hint">The medal was drawn by the realm itself, on chain, from this learner's record.</p><div id="share" class="share"></div></div>
     <div class="grid" style="margin-top:24px">${LESSONS.map((ls, i) => `<div class="card"><span class="n">Lesson ${i + 1}</span><h3>${ls.title}</h3>
       <div class="meta"><span class="tag">${ls.tag}</span><span class="state ${l.passed[i] ? "done" : ""}">${l.passed[i] ? `✓ Block <span class="num">${l.passed[i].toLocaleString("en")}</span>` : "Not yet"}</span></div></div>`).join("")}</div>
     ${l.feedback ? `<div class="result ${/not yet/.test(l.feedback) ? "bad" : "ok"}" style="margin-top:24px"><span><strong>Grader:</strong> ${esc(l.feedback)}</span></div>` : ""}
     <p style="margin-top:24px">${l.stall ? `Stall: <a class="mono" href="${NET.web}${esc(l.stall.replace(/^gno\.land/, ""))}" rel="noopener">${esc(l.stall)}</a><br/>` : ""}
     ${l.measure ? `Measure: <a class="mono" href="${NET.web}${esc(l.measure.replace(/^gno\.land/, ""))}$source" rel="noopener">${esc(l.measure)}</a>` : ""}</p>
     <p><a href="${realmURL}:u/${esc(addr)}" rel="noopener">The same transcript, rendered by the realm on gno.land →</a></p></section>`;
+  const share = $("#share");
+  if (share && medalSrc) {
+    const url = `${location.origin}${location.pathname}#/u/${addr}`;
+    const text = mine
+      ? `I'm a${/^[AEIOU]/.test(l.rank) ? "n" : ""} ${l.rank} on Apprentice: ${passedCount(l)} of 4 Gno lessons passed, graded by the chain itself. @_gnoland`
+      : `${l.nick} is a${/^[AEIOU]/.test(l.rank) ? "n" : ""} ${l.rank} on Apprentice, the Gno course graded on chain. @_gnoland`;
+    share.innerHTML = `<a class="btn btn-small" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}">Share on X</a>
+      <button class="btn btn-ghost btn-small" type="button" id="dl">Download medal</button>`;
+    $("#dl").onclick = () => downloadMedal(medalSrc, `apprentice-${l.nick}.png`);
+  }
+}
+
+function downloadMedal(src, name) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 800;
+    c.getContext("2d").drawImage(img, 0, 0, 800, 800);
+    c.toBlob((b) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+  };
+  img.onerror = () => toast("Could not draw the medal.");
+  img.src = src;
 }
 
 async function judgesView() {
