@@ -4,12 +4,12 @@
 
 **A Gno course where the chain grades your homework.** Your homework is real code you deploy under your own address. A realm on gno.land checks it, records the result, and draws you a medal.
 
-> **Web app (mainnet):** https://apprentice-gno.vercel.app/?net=mainnet
-> **Web app (Onyx testnet):** https://apprentice-gno.vercel.app/?net=onyx
-> **Mainnet realm (live):** https://gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0
-> **Onyx testnet realm:** https://onyx.testnets.gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0
-> **Demo video:** https://youtu.be/pB0nszaFNGA
-> **DoraHacks BUIDL:** https://dorahacks.io/build/54456
+- **Web app (mainnet):** https://apprentice-gno.vercel.app/?net=mainnet
+- **Web app (Onyx testnet):** https://apprentice-gno.vercel.app/?net=onyx
+- **Mainnet realm (live):** https://gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0
+- **Onyx testnet realm:** https://onyx.testnets.gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0
+- **Demo video:** https://youtu.be/pB0nszaFNGA
+- **DoraHacks BUIDL:** https://dorahacks.io/build/54456
 
 Built from scratch for the Gnome Tavern hackathon. First commit: December 12, 2026.
 
